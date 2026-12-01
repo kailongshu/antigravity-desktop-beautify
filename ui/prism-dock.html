@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Prism · Antigravity 桌面控制舱</title>
+  <style>
+    :root {
+      --bg-base: #0c0e16;
+      --bg-card: #111420;
+      --bg-elev: #161a29;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --text-1: #f1f5ff;
+      --text-2: #9ba3bd;
+      --text-3: #646c85;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--text-1);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* ================= 收起态：右侧边缘 512K 液态迷你试管胶囊 ================= */
+    #miniView {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding: 8px 6px;
+      background: linear-gradient(180deg, #131625 0%, #0b0d16 100%);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      border-radius: 14px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    #miniView:hover {
+      border-color: rgba(168, 85, 247, 0.65);
+      background: linear-gradient(180deg, #171b2e 0%, #0d101c 100%);
+    }
+    body.collapsed #miniView { display: flex; }
+    body.collapsed #expandedView { display: none; }
+    body.collapsed .bubble,
+    body.collapsed .tube-meniscus,
+    body.collapsed .css-star { animation: none !important; }
+
+    .mini-star {
+      font-size: 13px;
+      color: #9ba4f8;
+      text-shadow: 0 0 10px rgba(155, 164, 248, 0.7);
+    }
+    .mini-tube {
+      position: relative;
+      width: 22px;
+      height: 62px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.6);
+    }
+    .mini-tube::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 3px;
+      width: 3px;
+      bottom: 6px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(255,255,255,0.03));
+      pointer-events: none;
+    }
+    .mini-liquid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 46.5%;
+      background: linear-gradient(180deg, #67e8f9 0%, #3b82f6 38%, #1d4ed8 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: height 0.5s ease;
+    }
+    .mini-pct {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #dbeafe;
+    }
+    .mini-sub {
+      font-size: 9px;
+      color: var(--text-3);
+      letter-spacing: 0.04em;
+    }
+
+    /* ================= 展开态：Obsidian Prism 统一控制舱 ================= */
+    #expandedView {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.09), transparent 45%),
+        var(--bg-base);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(16, 19, 32, 0.88);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-tab:hover {
+      color: var(--text-1);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-tab.active {
+      color: #f8fafc;
+      background: rgba(139, 92, 246, 0.18);
+      border-color: rgba(167, 139, 250, 0.36);
+      box-shadow: 0 0 14px rgba(139, 92, 246, 0.15);
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-2);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .mini-slider-wrap input[type="range"] {
+      width: 64px;
+      accent-color: #8b5cf6;
+      cursor: pointer;
+    }
+    .icon-action {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-1);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .icon-action:hover { background: rgba(255, 255, 255, 0.12); }
+
+    .body-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .body-area::-webkit-scrollbar { width: 6px; }
+    .body-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+
+    .tab-pane { display: none; height: 100%; }
+    .tab-pane.active { display: block; }
+
+    /* ================= TAB 1: 512K 液态试管 & 星空推理滑块 ================= */
+    .prism-grid {
+      display: grid;
+      grid-template-columns: 1.24fr 0.96fr;
+      gap: 12px;
+      height: 100%;
+    }
+    .prism-card {
+      background: linear-gradient(180deg, rgba(22, 26, 42, 0.92) 0%, rgba(14, 17, 28, 0.96) 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    /* 512K 左侧卡片头部 */
+    .vial-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 12px;
+    }
+    .vial-cap {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+    .vial-cap-label { font-size: 12px; color: var(--text-3); font-weight: 600; }
+    .vial-cap-pct { font-size: 16px; color: var(--text-1); font-weight: 700; }
+
+    .sample-box {
+      flex: 1;
+      text-align: right;
+    }
+    .sample-top {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 3px;
+    }
+    .sample-title { font-size: 11px; color: var(--text-2); }
+    .verified-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+    .route-line {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .telemetry-line {
+      font-size: 10.5px;
+      color: var(--text-3);
+      font-family: ui-monospace, Consolas, monospace;
+      margin-top: 2px;
+    }
+
+    /* 中间核心：液态发光试管 + 右侧拆分与 5h 配额池 */
+    .vial-core {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 14px;
+      flex: 1;
+      align-items: center;
+    }
+    .tube-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .tube-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .glass-tube {
+      position: relative;
+      width: 44px;
+      height: 196px;
+      border-radius: 22px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015) 55%, rgba(255,255,255,0.05));
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 6px 14px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 0 24px rgba(37, 99, 235, 0.18);
+      overflow: hidden;
+    }
+    /* 玻璃竖向高光反射 */
+    .glass-tube::before {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 6px;
+      width: 5px;
+      bottom: 12px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.04));
+      z-index: 4;
+      pointer-events: none;
+    }
+    .tube-liquid {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 46.5%;
+      background: linear-gradient(180deg, #38bdf8 0%, #2563eb 45%, #1e3a8a 100%);
+      box-shadow: 0 -4px 18px rgba(56, 189, 248, 0.72);
+      transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+    }
+    .tube-meniscus {
+      position: absolute;
+      top: -6px;
+      left: -10%;
+      width: 120%;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #e0f2fe 0%, #67e8f9 55%, rgba(56,189,248,0.1) 100%);
+      animation: waveBob 3.2s ease-in-out infinite;
+    }
+    @keyframes waveBob {
+      0%, 100% { transform: translateX(-3px) scaleY(1); }
+      50% { transform: translateX(3px) scaleY(1.22); }
+    }
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(224, 242, 254, 0.75);
+      animation: bubbleRise 3.6s linear infinite;
+    }
+    @keyframes bubbleRise {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      25% { opacity: 0.85; }
+      100% { transform: translateY(-84px) scale(1.1); opacity: 0; }
+    }
+    .tube-ticks {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 144px;
+      font-size: 9.5px;
+      color: var(--text-3);
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .tube-status {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--text-2);
+    }
+
+    /* 右侧拆分明细与 5h 配额池 */
+    .breakdown-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .spectrum-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .spectrum-title { color: #7dd3fc; font-weight: 600; }
+    .spectrum-val { color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+    .token-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      padding: 3px 0;
+      color: #cbd5e1;
+      font-variant-numeric: tabular-nums;
+    }
+    .token-left { display: inline-flex; align-items: center; gap: 7px; }
+    .sq-dot { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+
+    .pool-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 7px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .pool-item { margin-bottom: 8px; }
+    .pool-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pool-track {
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.07);
+      overflow: hidden;
+    }
+    .pool-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.5s ease;
+    }
+
+    .vial-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .clean-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.05);
+      color: #cbd5e1;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .clean-btn:hover { background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+
+    /* ================= 右栏：推理等级星空 / 液态银滑块 ================= */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 100%;
+    }
+    .model-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(24, 27, 44, 0.94), rgba(15, 18, 30, 0.96));
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .model-banner:hover { border-color: rgba(167, 139, 250, 0.45); }
+    .model-title { font-size: 13.5px; font-weight: 600; color: #f8fafc; display: flex; align-items: center; gap: 6px; }
+    .model-desc { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+    .model-lvl-tag { font-size: 12px; font-weight: 600; color: #c4b5fd; }
+
+    .slider-card {
+      padding: 14px 15px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(22, 24, 40, 0.94), rgba(13, 15, 25, 0.97));
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+    .slider-level-label {
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: color 0.25s ease;
+    }
+
+    /* 星空 / 液态银 棱镜轨道 */
+    .prism-slider-track {
+      position: relative;
+      height: 36px;
+      border-radius: 999px;
+      background: #0c0d16;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* 星空模式（Low / Medium / High / Extra） */
+    .prism-slider-fill {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b1d8f 0%, #6d28d9 45%, #9333ea 78%, #c084fc 100%);
+      box-shadow: 0 0 24px rgba(147, 51, 234, 0.65);
+      transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+      overflow: hidden;
+    }
+    .star-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .css-star {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      opacity: 0.7;
+      animation: starTwinkle 2.4s ease-in-out infinite alternate;
+      will-change: opacity;
+    }
+    @keyframes starTwinkle {
+      0% { opacity: 0.22; }
+      100% { opacity: 0.98; }
+    }
+    .prism-slider-track.mode-auto .star-layer { display: none; }
+    .prism-thumb {
+      position: absolute;
+      top: 4px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f5f3ff 62%, #ddd6fe 100%);
+      box-shadow: 0 0 18px #ffffff, 0 0 28px rgba(192, 132, 252, 0.9);
+      transform: translateX(-50%);
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    /* 液态液银 Auto 模式（1:1 还原截图右下角金属棱镜条） */
+    .prism-slider-track.mode-auto {
+      border-color: rgba(226, 232, 240, 0.35);
+      background: linear-gradient(180deg, #1e2230 0%, #0d0f18 100%);
+    }
+    .prism-slider-track.mode-auto .prism-slider-fill {
+      width: calc(100% - 4px) !important;
+      background: linear-gradient(
+        105deg,
+        #334155 0%,
+        #94a3b8 14%,
+        #f8fafc 28%,
+        #64748b 44%,
+        #e2e8f0 62%,
+        #475569 78%,
+        #cbd5e1 92%,
+        #334155 100%
+      );
+      background-size: 220% 100%;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.78),
+        inset 0 -3px 6px rgba(15, 23, 42, 0.7),
+        0 0 16px rgba(203, 213, 225, 0.32);
+      animation: chromeShimmer 4.5s linear infinite;
+    }
+    .prism-slider-track.mode-auto .prism-thumb {
+      opacity: 0;
+    }
+    @keyframes chromeShimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+
+    .level-stops {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+    .stop-btn {
+      padding: 4px 0;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .stop-btn:hover { color: var(--text-1); background: rgba(255,255,255,0.05); }
+    .stop-btn.active {
+      color: #f8fafc;
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(167, 139, 250, 0.42);
+    }
+
+    .reasoning-note {
+      font-size: 11px;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    /* 右栏底部小红车当前壁纸快捷入口卡片 */
+    .wp-mini-card {
+      flex: 1;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(20, 23, 37, 0.94), rgba(13, 15, 24, 0.96));
+      border: 1px solid var(--border);
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .wp-mini-card:hover { border-color: rgba(56, 189, 248, 0.45); }
+    .wp-mini-thumb {
+      width: 74px;
+      height: 48px;
+      border-radius: 8px;
+      background: #1b1f33;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .wp-mini-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .wp-mini-info { min-width: 0; flex: 1; }
+    .wp-mini-kicker { font-size: 10.5px; color: #7dd3fc; font-weight: 600; }
+    .wp-mini-name { font-size: 12px; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .wp-mini-sub { font-size: 10.5px; color: var(--text-3); margin-top: 2px; }
+
+    /* ================= TAB 2: 内置小红车已订阅壁纸库 ================= */
+    .wp-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .wp-search {
+      flex: 1;
+      min-width: 180px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #141726;
+      color: #f8fafc;
+      font-size: 12px;
+      outline: none;
+    }
+    .wp-search:focus { border-color: rgba(139, 92, 246, 0.55); }
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      color: var(--text-2);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: rgba(139, 92, 246, 0.22);
+      border-color: rgba(167, 139, 250, 0.48);
+      color: #fff;
+    }
+    .wp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .wp-tile {
+      border-radius: 10px;
+      overflow: hidden;
+      background: #131624;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: 165px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .wp-tile:hover { transform: translateY(-2px); border-color: rgba(167, 139, 250, 0.5); }
+    .wp-tile.selected { border-color: #38bdf8; box-shadow: 0 0 0 1px #38bdf8; }
+    .wp-tile-thumb {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #1a1e31;
+      overflow: hidden;
+    }
+    .wp-tile-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .wp-tile-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(10,12,22,0.82);
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .wp-tile-badge.video { color: #7dd3fc; }
+    .wp-tile-active {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #0284c7;
+      color: #fff;
+      display: none;
+    }
+    .wp-tile.selected .wp-tile-active { display: block; }
+    .wp-tile-foot {
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .wp-tile-title {
+      font-size: 11.5px;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ================= TAB 3: 开屏动画 & 外观设置 ================= */
+    .set-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .set-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .set-box h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f8fafc;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .set-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: #8b5cf6; cursor: pointer; }
+    .path-line { display: flex; gap: 6px; }
+    .path-input {
+      flex: 1;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #0c0e16;
+      color: #e2e8f0;
+      font-size: 11.5px;
+    }
+    .btn-primary {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(167, 139, 250, 0.55);
+      background: rgba(139, 92, 246, 0.28);
+      color: #f5f3ff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: rgba(139, 92, 246, 0.42); }
+
+    #toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 99;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body class="collapsed">
+  <!-- 收起态：右侧超薄 512K 液态迷你试管胶囊 -->
+  <div id="miniView" title="点击展开 Obsidian Prism · 512K 试管 / 推理滑块 / 小红车壁纸库">
+    <span class="mini-star">✦</span>
+    <div class="mini-tube">
+      <div id="miniLiquid" class="mini-liquid"></div>
+    </div>
+    <span id="miniPct" class="mini-pct">46.5%</span>
+    <span class="mini-sub">512K</span>
+  </div>
+
+  <!-- 展开态：Obsidian Prism 统一控制舱 -->
+  <div id="expandedView">
+    <div class="topbar">
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="prism" type="button">🧪 512K 试管 & 推理滑块</button>
+        <button class="nav-tab" data-tab="wallpaper" type="button">🖼 小红车壁纸 (<span id="tabWpCount">0</span>)</button>
+        <button class="nav-tab" data-tab="boot" type="button">✨ 开启动画 & 外观</button>
+      </div>
+      <div class="top-actions">
+        <label class="mini-slider-wrap" title="实时调节动态背景透明度 (0% ~ 60%)">
+          <span>背景</span>
+          <input id="topOpacity" type="range" min="0" max="60" value="28" />
+          <strong id="topOpacityVal" style="color:#f8fafc;min-width:28px">28%</strong>
+        </label>
+        <button id="topBootBtn" class="icon-action" type="button" title="预览 wynneceles/ai-boot-animations 开屏动画">▶ 开屏</button>
+        <button id="collapseBtn" class="icon-action" type="button" title="收起到右侧边缘迷你试管 (Esc)">⟩</button>
+      </div>
+    </div>
+
+    <div class="body-area">
+      <!-- ===== TAB 1: 512K 液态试管 + 5h 配额池 + 星空/液态银推理滑块 ===== -->
+      <div id="pane-prism" class="tab-pane active">
+        <div class="prism-grid">
+          <!-- 左卡：512K 液态发光试管与配额池 -->
+          <div class="prism-card">
+            <div class="vial-header">
+              <div class="vial-cap">
+                <span class="vial-cap-label">512K</span>
+                <span id="vialPct" class="vial-cap-pct">46.5%</span>
+              </div>
+              <div class="sample-box">
+                <div class="sample-top">
+                  <span id="sampleLabel" class="sample-title">真实模型采样验真</span>
+                  <span class="verified-pill">VERIFIED</span>
+                </div>
+                <div id="routeLine" class="route-line">Gemini 4 Carbon → gemini-4-carbon-001</div>
+                <div id="telemetryLine" class="telemetry-line">TTFT 0.32s · TPS 74.8 tok/s</div>
+              </div>
+            </div>
+
+            <div class="vial-core">
+              <!-- 3D 玻璃液态发光试管 -->
+              <div class="tube-column">
+                <div class="tube-stage">
+                  <div class="glass-tube">
+                    <div id="tubeLiquid" class="tube-liquid">
+                      <div class="tube-meniscus"></div>
+                      <span class="bubble" style="width:4px;height:4px;left:10px;bottom:8px;animation-delay:0s"></span>
+                      <span class="bubble" style="width:3px;height:3px;left:24px;bottom:14px;animation-delay:1.1s"></span>
+                      <span class="bubble" style="width:5px;height:5px;left:16px;bottom:6px;animation-delay:2.1s"></span>
+                    </div>
+                  </div>
+                  <div class="tube-ticks">
+                    <span>-384k</span>
+                    <span>-256k</span>
+                    <span>-128k</span>
+                  </div>
+                </div>
+                <span id="tubeStatus" class="tube-status">IDLE</span>
+              </div>
+
+              <!-- 右侧 Token 拆分 + 5h 模型配额池 -->
+              <div class="breakdown-col">
+                <div>
+                  <div class="spectrum-head">
+                    <span class="spectrum-title">深海电离光谱</span>
+                    <span id="spectrumVal" class="spectrum-val">238.1k / 512k · 46.5% 试管</span>
+                  </div>
+                  <div class="token-row">
+                    <span class="token-left"><span class="sq-dot" style="background:#3b82f6"></span>系统规则 System</span>
+                    <strong id="tokSystem">38.9k</strong>
+                  </div>
+                  <div class="token-row">
+                    <span class="token-left"><span class="sq-dot" style="background:#60a5fa"></span>对话轮次 Conversation</span>
+                    <strong id="tokConv">136.2k</strong>
+                  </div>
+                  <div class="token-row">
+                    <span class="token-left"><span class="sq-dot" style="background:#38bdf8"></span>工具与子代理 Tools</span>
+                    <strong id="tokTools">63.0k</strong>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="pool-head">
+                    <span>5h 模型配额池</span>
+                    <span id="rpcLabel" style="color:#64748b">2ms Fast-RPC</span>
+                  </div>
+                  <div id="poolList"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="vial-footer">
+              <span>本地轨迹缓存</span>
+              <span style="display:inline-flex;align-items:center;gap:10px">
+                <span>轨迹缓存 <strong id="cacheMb" style="color:#e2e8f0">142 MB</strong></span>
+                <button id="btnCleanCache" class="clean-btn" type="button">🗑 清理</button>
+              </span>
+            </div>
+          </div>
+
+          <!-- 右卡：推理等级星空 / 液态银滑块 + 小红车快捷卡片 -->
+          <div class="right-stack">
+            <div id="modelSwitchCard" class="model-banner" title="点击切换模型">
+              <div>
+                <div class="model-title"><span style="color:#9ba4f8">✦</span> <span id="prismModelName">Gemini 4 Flash</span></div>
+                <div id="prismModelDesc" class="model-desc">极速响应 · 轻快日常任务</div>
+              </div>
+              <span id="bannerLevelTag" class="model-lvl-tag">Extra</span>
+            </div>
+
+            <div class="slider-card">
+              <div class="slider-head">
+                <span style="color:#cbd5e1;font-weight:500">推理等级</span>
+                <span id="sliderLevelLabel" class="slider-level-label" style="color:#c084fc">Extra</span>
+              </div>
+
+              <div id="prismTrack" class="prism-slider-track">
+                <div id="prismFill" class="prism-slider-fill" style="width:100%">
+                  <div id="starLayer" class="star-layer"></div>
+                </div>
+                <div id="prismThumb" class="prism-thumb" style="left:94%"></div>
+              </div>
+
+              <div class="level-stops">
+                <button class="stop-btn" data-level="Auto" type="button">Auto</button>
+                <button class="stop-btn" data-level="Low" type="button">Low</button>
+                <button class="stop-btn" data-level="Medium" type="button">Medium</button>
+                <button class="stop-btn" data-level="High" type="button">High</button>
+                <button class="stop-btn" data-level="Extra" type="button">Extra</button>
+              </div>
+
+              <div id="reasoningNote" class="reasoning-note">
+                ✨ 星空极限模式：释放最大思考深度与多步验证，适合复杂架构与调试任务。
+              </div>
+            </div>
+
+            <div id="wpQuickCard" class="wp-mini-card" title="点击切换到内置小红车 133 张订阅壁纸库">
+              <div class="wp-mini-thumb"><img id="wpMiniImg" src="" alt="" /></div>
+              <div class="wp-mini-info">
+                <div class="wp-mini-kicker">🖼 内置小红车壁纸联动</div>
+                <div id="wpMiniTitle" class="wp-mini-name">读取中...</div>
+                <div id="wpMiniSub" class="wp-mini-sub">点击浏览全部订阅壁纸 →</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB 2: 内置小红车已订阅壁纸库 ===== -->
+      <div id="pane-wallpaper" class="tab-pane">
+        <div class="wp-bar">
+          <input id="wpSearch" class="wp-search" type="search" placeholder="搜索已订阅壁纸标题、标签或 ID..." />
+          <button class="chip active" data-filter="all" type="button">全部</button>
+          <button class="chip" data-filter="video" type="button">🎬 视频</button>
+          <button class="chip" data-filter="scene" type="button">✨ 场景</button>
+          <button class="chip" data-filter="image" type="button">🖼 静图</button>
+          <button id="btnAccountFilter" class="icon-action" type="button" title="按 Steam appworkshop_431960.acf 过滤当前登录账号订阅壁纸">👤 仅当前账号订阅</button>
+          <button id="btnFollowDesktop" class="icon-action" type="button">🔄 跟随桌面</button>
+          <button id="btnRescan" class="icon-action" type="button">↻ 刷新</button>
+        </div>
+        <div id="wpModeLine" style="font-size:11.5px;color:#94a3b8;margin-bottom:6px"></div>
+        <div id="weMaxTip" style="display:none;font-size:11px;color:#fde68a;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.3);border-radius:8px;padding:6px 10px;margin-bottom:10px">
+          💡 检测到小红车设置了「其他应用最大化时暂停」：如需 Antigravity 最大化时也保持 60fps 真动态，请在小红车 <b>设置 → 性能 → 其他应用程序最大化时</b> 改为 <b>继续运行</b>。
+        </div>
+        <div id="wpGrid" class="wp-grid"></div>
+      </div>
+
+      <!-- ===== TAB 3: wynneceles/ai-boot-animations 开屏与外观设置 ===== -->
+      <div id="pane-boot" class="tab-pane">
+        <div class="set-grid">
+          <div class="set-box">
+            <h3>✨ wynneceles/ai-boot-animations 开启动画</h3>
+            <div id="bundledBootStatus" style="font-size:11.5px;color:#7dd3fc;line-height:1.5">
+              已内置官方 Gemini 双剑少女开屏动画 (intro.mp4)
+            </div>
+            <label class="set-row"><span>附着 Antigravity 时播放开屏动画</span><input id="cfgBootEnabled" type="checkbox" /></label>
+            <label class="set-row"><span>再次点击屏幕或按 Esc 直接跳过开屏</span><input id="cfgBootClickSkip" type="checkbox" /></label>
+            <div class="set-row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div style="display:flex;justify-content:space-between">
+                <span>开屏动画播放倍速</span>
+                <strong id="bootRateLabel" style="color:#c4b5fd">1.5x</strong>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px">
+                <button class="stop-btn rate-btn" data-rate="1" type="button">1.0x</button>
+                <button class="stop-btn rate-btn" data-rate="1.25" type="button">1.25x</button>
+                <button class="stop-btn rate-btn" data-rate="1.5" type="button">1.5x</button>
+                <button class="stop-btn rate-btn" data-rate="2" type="button">2.0x</button>
+                <button class="stop-btn rate-btn" data-rate="2.5" type="button">2.5x</button>
+                <button class="stop-btn rate-btn" data-rate="3" type="button">3.0x</button>
+              </div>
+            </div>
+            <label class="set-row"><span>开屏音效开关（默认静音）</span><input id="cfgBootAudio" type="checkbox" /></label>
+            <label class="set-row">
+              <span>开屏音量</span>
+              <input id="cfgBootVol" type="range" min="0" max="100" value="45" style="width:120px" />
+            </label>
+            <div>
+              <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">自定义开屏视频覆盖（留空使用内置 ai-boot-animations）</div>
+              <div class="path-line">
+                <input id="cfgBootFile" class="path-input" placeholder="默认使用内置 intro.mp4" />
+                <button class="icon-action" type="button" onclick="pickFile('BootMediaPath')">选择</button>
+              </div>
+            </div>
+            <button id="btnPreviewBootBig" class="btn-primary" type="button">▶ 立即预览双剑少女开启动画</button>
+          </div>
+
+          <div class="set-box">
+            <h3>🎨 动态背景与常驻外观</h3>
+            <label class="set-row"><span>保留半透明循环动态背景</span><input id="cfgBgEnabled" type="checkbox" /></label>
+            <div class="set-row">
+              <span>壁纸缩放填充模式</span>
+              <span style="display:inline-flex;gap:6px">
+                <button class="stop-btn fit-btn" data-fit="cover" type="button" style="padding:3px 9px">充满铺满</button>
+                <button class="stop-btn fit-btn" data-fit="contain" type="button" style="padding:3px 9px">完整比例</button>
+              </span>
+            </div>
+            <label class="set-row"><span>启用 Wallpaper Engine（小红车）联动</span><input id="cfgWeSync" type="checkbox" /></label>
+            <label class="set-row"><span>✨ Scene 独立壁纸开启呼吸视差与氛围微粒子动效</span><input id="cfgSceneMotion" type="checkbox" /></label>
+            <label class="set-row"><span>🪟 仅在「跟随桌面」时使用 4K 60fps 桌面透视</span><input id="cfgLiveDwm" type="checkbox" /></label>
+            <div class="set-row">
+              <span>实景透视映射方式</span>
+              <span style="display:inline-flex;gap:6px">
+                <button class="stop-btn dwm-btn" data-dwm="window-crop" type="button" style="padding:3px 9px">🪟 真玻璃透视</button>
+                <button class="stop-btn dwm-btn" data-dwm="full-fit" type="button" style="padding:3px 9px">🖼 整屏映射</button>
+              </span>
+            </div>
+            <label class="set-row"><span>最小化或隐藏时自动暂停背景视频</span><input id="cfgPauseMin" type="checkbox" /></label>
+            <label class="set-row"><span>右侧边缘显示 512K 迷你试管胶囊</span><input id="cfgShowDock" type="checkbox" /></label>
+            <label class="set-row"><span>开机静默待命（任意方式开 Antigravity 自动生效）</span><input id="cfgStartup" type="checkbox" /></label>
+            <div class="set-row">
+              <span>不想常驻后台？用快捷方式同启同退</span>
+              <button id="btnCreateShortcut" class="icon-action" type="button">📌 创建桌面快捷方式</button>
+            </div>
+            <div class="set-row">
+              <span>微调迷你胶囊上下位置</span>
+              <span style="display:inline-flex;gap:6px">
+                <button class="icon-action" type="button" onclick="nudgeDock(-8)">↑ 上移</button>
+                <button class="icon-action" type="button" onclick="nudgeDock(8)">↓ 下移</button>
+              </span>
+            </div>
+            <button id="btnSaveAll" class="btn-primary" type="button">保存并立即生效</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const post = (obj) => window.chrome && window.chrome.webview && window.chrome.webview.postMessage(obj);
+    const LEVELS = ['Auto', 'Low', 'Medium', 'High', 'Extra'];
+    const LEVEL_NOTES = {
+      Auto: '🪞 液态银棱镜自动模式：根据任务复杂度动态自适应思考深度，兼顾极速与精准。',
+      Low: '⚡ 轻量星尘模式：极低首字延迟（TTFT），适合快速问答与简单重构。',
+      Medium: '🌌 均衡星云模式：平衡思考广度与响应速度，覆盖绝大多数日常编码场景。',
+      High: '🔮 深空紫晶模式：强化多文件推理与架构分析，显著降低复杂代码缺陷。',
+      Extra: '✨ 星空极限模式：释放最大思考深度与多步验证，适合复杂架构与调试任务。'
+    };
+    const MODEL_PRESETS = [
+      { name: 'Gemini 4 Flash', desc: '极速响应 · 轻快日常任务', route: 'gemini-4-flash-001' },
+      { name: 'Gemini 4 Carbon', desc: '旗舰均衡 · 深度代码推理', route: 'gemini-4-carbon-001' },
+      { name: 'Gemini 4 Neon', desc: '高阶 Agent · 多步规划执行', route: 'gemini-4-neon-001' },
+      { name: 'Claude Sonnet', desc: '细腻文风 · 复杂工程重构', route: 'claude-sonnet-4-6' }
+    ];
+
+    let appState = null;
+    let wpFilter = 'all';
+    let wpQuery = '';
+    let currentLevel = 'Extra';
+    let currentBootRate = 1.5;
+    let modelIdx = 0;
+    let lastWpListSig = '';
+
+    // 纯 CSS GPU 合成闪烁星尘（零 JS 每帧开销、零回流卡顿）
+    (function initCssStars() {
+      const layer = document.getElementById('starLayer');
+      if (!layer) return;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 20; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'css-star';
+        const size = (1.6 + (i % 3) * 0.8).toFixed(1) + 'px';
+        dot.style.width = size;
+        dot.style.height = size;
+        dot.style.left = ((i * 19 + 7) % 88 + 4) + '%';
+        dot.style.top = ((i * 31 + 11) % 72 + 14) + '%';
+        dot.style.animationDelay = ((i * 0.27) % 2.4).toFixed(2) + 's';
+        dot.style.animationDuration = (1.8 + (i % 4) * 0.45).toFixed(2) + 's';
+        frag.appendChild(dot);
+      }
+      layer.appendChild(frag);
+    })();
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + tabName));
+    }
+
+    document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('miniView').addEventListener('click', () => post({ type: 'setExpanded', expanded: true }));
+    document.getElementById('collapseBtn').addEventListener('click', () => post({ type: 'setExpanded', expanded: false }));
+    document.getElementById('wpQuickCard').addEventListener('click', () => switchTab('wallpaper'));
+    document.getElementById('topBootBtn').addEventListener('click', () => post({ type: 'previewBoot' }));
+    document.getElementById('btnPreviewBootBig').addEventListener('click', () => post({ type: 'previewBoot' }));
+    document.getElementById('btnFollowDesktop').addEventListener('click', () => post({ type: 'followDesktop' }));
+    document.getElementById('btnRescan').addEventListener('click', () => post({ type: 'rescan' }));
+    document.getElementById('btnAccountFilter').addEventListener('click', () => {
+      const cur = appState && appState.config ? !!appState.config.OnlyCurrentSteamAccount : true;
+      post({ type: 'toggleAccountFilter', value: !cur });
+    });
+    document.getElementById('btnCleanCache').addEventListener('click', () => post({ type: 'cleanCache' }));
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('expanded')) {
+        post({ type: 'setExpanded', expanded: false });
+      }
+    });
+
+    window.pickFile = (field) => post({ type: 'pickFile', field });
+    window.nudgeDock = (deltaPercent) => post({ type: 'nudgeDockY', deltaPercent });
+
+    document.getElementById('topOpacity').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('topOpacityVal').textContent = v + '%';
+      post({ type: 'liveOpacity', value: v });
+    });
+
+    document.getElementById('cfgStartup').addEventListener('change', (e) => {
+      post({ type: 'toggleStartup', value: e.target.checked });
+      showToast(e.target.checked ? '已开启：开机静默待命，打开 Antigravity 自动生效' : '已关闭开机静默待命');
+    });
+
+    document.getElementById('btnCreateShortcut').addEventListener('click', () => {
+      post({ type: 'createShortcut' });
+    });
+
+    function updateRateUi(rate) {
+      currentBootRate = Number(rate) || 1.5;
+      document.getElementById('bootRateLabel').textContent = currentBootRate + 'x';
+      document.querySelectorAll('.rate-btn').forEach((b) => {
+        b.classList.toggle('active', Math.abs(Number(b.dataset.rate) - currentBootRate) < 0.01);
+      });
+    }
+
+    document.querySelectorAll('.rate-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        const r = Number(b.dataset.rate);
+        updateRateUi(r);
+        post({ type: 'updateSettings', data: { BootPlaybackRate: r } });
+        showToast('开屏动画倍速已设为 ' + r + 'x');
+      });
+    });
+
+    document.getElementById('cfgBootClickSkip').addEventListener('change', (e) => {
+      post({ type: 'updateSettings', data: { BootClickToSkip: e.target.checked } });
+      showToast(e.target.checked ? '已开启：点击屏幕或按 Esc 跳过开屏' : '已关闭点击跳过开屏');
+    });
+
+    function updateFitUi(mode) {
+      const m = mode === 'contain' ? 'contain' : 'cover';
+      document.querySelectorAll('.fit-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.fit === m);
+      });
+    }
+
+    document.querySelectorAll('.fit-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        updateFitUi(b.dataset.fit);
+        post({ type: 'updateSettings', data: { BackgroundFitMode: b.dataset.fit } });
+        showToast(b.dataset.fit === 'contain' ? '壁纸模式：完整原比例适应' : '壁纸模式：全屏充满铺满');
+      });
+    });
+
+    function updateDwmMapUi(mode) {
+      const m = mode === 'full-fit' ? 'full-fit' : 'window-crop';
+      document.querySelectorAll('.dwm-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.dwm === m);
+      });
+    }
+
+    document.querySelectorAll('.dwm-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        updateDwmMapUi(b.dataset.dwm);
+        post({ type: 'updateSettings', data: { LiveDwmMapMode: b.dataset.dwm } });
+        showToast(b.dataset.dwm === 'full-fit' ? '实景映射：整屏完整壁纸' : '实景映射：1:1 真玻璃桌面透视');
+      });
+    });
+
+    document.getElementById('cfgSceneMotion').addEventListener('change', (e) => {
+      post({ type: 'updateSettings', data: { SceneAmbientMotion: e.target.checked } });
+      showToast(e.target.checked ? '已开启：2K Scene 呼吸视差与氛围微粒子动效' : '已关闭 Scene 呼吸微动效');
+    });
+
+    document.getElementById('cfgLiveDwm').addEventListener('change', (e) => {
+      post({ type: 'updateSettings', data: { UseLiveDwmScene: e.target.checked } });
+      showToast(e.target.checked ? '跟随桌面时将使用 4K 60fps 真动态透视' : '已关闭桌面透视镜像');
+    });
+
+    document.getElementById('btnSaveAll').addEventListener('click', () => {
+      post({
+        type: 'updateSettings',
+        data: {
+          BootEnabled: document.getElementById('cfgBootEnabled').checked,
+          BootClickToSkip: document.getElementById('cfgBootClickSkip').checked,
+          BootPlaybackRate: currentBootRate,
+          BootAudioEnabled: document.getElementById('cfgBootAudio').checked,
+          BootAudioVolume: Number(document.getElementById('cfgBootVol').value) / 100,
+          BootMediaPath: document.getElementById('cfgBootFile').value,
+          BackgroundEnabled: document.getElementById('cfgBgEnabled').checked,
+          WallpaperEngineSync: document.getElementById('cfgWeSync').checked,
+          PauseWhenMinimizedOrHidden: document.getElementById('cfgPauseMin').checked,
+          ShowPrismDock: document.getElementById('cfgShowDock').checked,
+          BackgroundOpacityPercent: Number(document.getElementById('topOpacity').value)
+        }
+      });
+      showToast('外观与开屏配置已保存并立即生效');
+    });
+
+    // 模型切换卡片
+    document.getElementById('modelSwitchCard').addEventListener('click', () => {
+      modelIdx = (modelIdx + 1) % MODEL_PRESETS.length;
+      const preset = MODEL_PRESETS[modelIdx];
+      post({ type: 'setReasoning', level: currentLevel, model: preset.name, routeId: preset.route });
+    });
+
+    // 推理等级星空/液态银滑块交互
+    function renderReasoningSlider(level) {
+      currentLevel = LEVELS.includes(level) ? level : 'Extra';
+      const idx = LEVELS.indexOf(currentLevel);
+      const track = document.getElementById('prismTrack');
+      const fill = document.getElementById('prismFill');
+      const thumb = document.getElementById('prismThumb');
+      const lbl = document.getElementById('sliderLevelLabel');
+      const tag = document.getElementById('bannerLevelTag');
+      const note = document.getElementById('reasoningNote');
+
+      const isAuto = currentLevel === 'Auto';
+      track.classList.toggle('mode-auto', isAuto);
+
+      if (isAuto) {
+        lbl.textContent = 'Auto';
+        lbl.style.color = '#e2e8f0';
+        tag.textContent = 'Auto';
+        tag.style.color = '#cbd5e1';
+      } else {
+        const pctMap = { Low: 28, Medium: 54, High: 78, Extra: 100 };
+        const pct = pctMap[currentLevel] || 100;
+        fill.style.width = 'calc(' + pct + '% - 4px)';
+        thumb.style.left = 'calc(' + Math.max(12, pct - 5) + '%)';
+        lbl.textContent = currentLevel;
+        lbl.style.color = currentLevel === 'Extra' ? '#d8b4fe' : '#a78bfa';
+        tag.textContent = currentLevel;
+        tag.style.color = '#c4b5fd';
+      }
+
+      note.textContent = LEVEL_NOTES[currentLevel] || '';
+      document.querySelectorAll('.stop-btn').forEach((b) => b.classList.toggle('active', b.dataset.level === currentLevel));
+    }
+
+    function selectLevelByClientX(clientX) {
+      const track = document.getElementById('prismTrack');
+      const rect = track.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+      const idx = Math.min(LEVELS.length - 1, Math.round(ratio * (LEVELS.length - 1)));
+      const chosen = LEVELS[idx];
+      if (chosen !== currentLevel) {
+        renderReasoningSlider(chosen);
+        post({ type: 'setReasoning', level: chosen });
+      }
+    }
+
+    let draggingSlider = false;
+    const prismTrack = document.getElementById('prismTrack');
+    prismTrack.addEventListener('pointerdown', (e) => {
+      draggingSlider = true;
+      prismTrack.setPointerCapture(e.pointerId);
+      selectLevelByClientX(e.clientX);
+    });
+    prismTrack.addEventListener('pointermove', (e) => {
+      if (draggingSlider) selectLevelByClientX(e.clientX);
+    });
+    prismTrack.addEventListener('pointerup', (e) => {
+      draggingSlider = false;
+      try { prismTrack.releasePointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    document.querySelectorAll('.stop-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        renderReasoningSlider(b.dataset.level);
+        post({ type: 'setReasoning', level: b.dataset.level });
+      });
+    });
+
+    // 小红车内置壁纸库筛选
+    document.querySelectorAll('.chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        wpFilter = c.dataset.filter;
+        renderWallpapers();
+      });
+    });
+    document.getElementById('wpSearch').addEventListener('input', (e) => {
+      wpQuery = (e.target.value || '').trim().toLowerCase();
+      renderWallpapers();
+    });
+
+    function renderWallpapers() {
+      if (!appState) return;
+      const items = appState.wallpapers || [];
+      document.getElementById('tabWpCount').textContent = String(items.length);
+
+      const onlyCur = appState.config ? !!appState.config.OnlyCurrentSteamAccount : true;
+      const acctBtn = document.getElementById('btnAccountFilter');
+      if (acctBtn) {
+        acctBtn.textContent = onlyCur ? '👤 仅当前账号订阅' : '📦 显示本机全部缓存';
+        acctBtn.style.borderColor = onlyCur ? 'rgba(56, 189, 248, 0.5)' : 'rgba(255,255,255,0.12)';
+        acctBtn.style.color = onlyCur ? '#7dd3fc' : '#94a3b8';
+      }
+
+      const modeEl = document.getElementById('wpModeLine');
+      const isFollow = appState.activeMode === 'follow-desktop';
+      const scopeHint = isFollow
+        ? '（跟随模式 · 透视桌面 4K 60fps 动态，不改动桌面）'
+        : '（独立模式 · 绝不改动你的 Windows 桌面壁纸）';
+      modeEl.textContent = (isFollow
+        ? '当前背景：跟随桌面壁纸' + (appState.activeTitle ? '「' + appState.activeTitle + '」' : '')
+        : '当前背景：独立选定「' + (appState.activeTitle || '未知') + '」') + ' ' + scopeHint;
+
+      const maxTip = document.getElementById('weMaxTip');
+      if (maxTip) {
+        maxTip.style.display = (isFollow && appState.weRunning && appState.wePausedOnMax && appState.config && appState.config.UseLiveDwmScene !== false) ? 'block' : 'none';
+      }
+
+      const filtered = items.filter((it) => {
+        if (wpFilter === 'video' && it.mediaKind !== 'video') return false;
+        if (wpFilter === 'scene' && it.wallpaperType !== 'scene' && it.wallpaperType !== 'web') return false;
+        if (wpFilter === 'image' && it.wallpaperType !== 'image' && it.mediaKind !== 'image') return false;
+        if (wpQuery) {
+          const hay = ((it.title || '') + ' ' + (it.id || '') + ' ' + (it.tags || '')).toLowerCase();
+          if (!hay.includes(wpQuery)) return false;
+        }
+        return true;
+      });
+
+      const activeLower = (appState.activeProjectDir || '').toLowerCase();
+      const listSig = filtered.map((x) => x.id).join(',');
+      const grid = document.getElementById('wpGrid');
+
+      // 若壁纸列表本身没变，只极速切换 selected 高亮，绝不重建 DOM 或重新解码缩略图！
+      if (listSig === lastWpListSig && grid.children.length === filtered.length) {
+        for (const el of grid.children) {
+          const isSel = activeLower && (el.dataset.dir || '') === activeLower;
+          el.classList.toggle('selected', Boolean(isSel));
+        }
+        return;
+      }
+      lastWpListSig = listSig;
+
+      grid.innerHTML = '';
+      const frag = document.createDocumentFragment();
+
+      for (const it of filtered) {
+        const tile = document.createElement('div');
+        const isSel = activeLower && (it.projectDir || '').toLowerCase() === activeLower;
+        tile.className = 'wp-tile' + (isSel ? ' selected' : '');
+        tile.dataset.dir = (it.projectDir || '').toLowerCase();
+        const badge = it.mediaKind === 'video' ? '🎬 VIDEO' : (it.wallpaperType === 'scene' ? '✨ SCENE' : '🖼 IMG');
+        const thumb = it.thumbUrl
+          ? '<img loading="lazy" decoding="async" src="' + it.thumbUrl + '" alt="" />'
+          : '';
+        tile.innerHTML =
+          '<div class="wp-tile-thumb">' + thumb +
+          '<span class="wp-tile-badge ' + (it.mediaKind === 'video' ? 'video' : '') + '">' + badge + '</span>' +
+          '<span class="wp-tile-active">使用中</span></div>' +
+          '<div class="wp-tile-foot"><span class="wp-tile-title"></span>' +
+          '<span style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:' + (it.accentHex || '#9ba4f8') + '"></span></div>';
+        tile.querySelector('.wp-tile-title').textContent = it.title;
+        tile.addEventListener('click', () => {
+          post({ type: 'selectWallpaper', projectDir: it.projectDir });
+          showToast('已切换背景：' + it.title);
+        });
+        frag.appendChild(tile);
+      }
+      grid.appendChild(frag);
+    }
+
+    function renderTelemetryOnly(t) {
+      if (!t) return;
+      const pct = Number(t.UsedPercent || 46.5).toFixed(1);
+      document.getElementById('miniPct').textContent = pct + '%';
+      document.getElementById('miniLiquid').style.height = Math.max(8, Math.min(100, Number(pct))) + '%';
+      document.getElementById('vialPct').textContent = pct + '%';
+      document.getElementById('tubeLiquid').style.height = Math.max(8, Math.min(100, Number(pct))) + '%';
+      document.getElementById('tubeStatus').textContent = t.StatusBadge || 'IDLE';
+      document.getElementById('routeLine').textContent = (t.ModelDisplay || 'Gemini 4 Carbon') + ' → ' + (t.ModelRoute || 'gemini-4-carbon-001');
+      document.getElementById('telemetryLine').textContent = 'TTFT ' + (t.TtftLabel || '0.32s') + ' · TPS ' + (t.TpsLabel || '74.8 tok/s');
+      document.getElementById('spectrumVal').textContent = Number(t.UsedContextK || 238.1).toFixed(1) + 'k / ' + (t.MaxContextK || 512) + 'k · ' + pct + '% 试管';
+      document.getElementById('tokSystem').textContent = Number(t.SystemK || 38.9).toFixed(1) + 'k';
+      document.getElementById('tokConv').textContent = Number(t.ConversationK || 136.2).toFixed(1) + 'k';
+      document.getElementById('tokTools').textContent = Number(t.ToolsK || 63.0).toFixed(1) + 'k';
+      document.getElementById('cacheMb').textContent = Number(t.LocalCacheMb || 142).toFixed(0) + ' MB';
+
+      const poolList = document.getElementById('poolList');
+      poolList.innerHTML = '';
+      for (const p of (t.Pools || [])) {
+        const div = document.createElement('div');
+        div.className = 'pool-item';
+        div.innerHTML =
+          '<div class="pool-meta">' +
+          '  <span><span style="color:' + p.ColorStart + ';margin-right:4px">' + p.Glyph + '</span>' + p.Name + '</span>' +
+          '  <span><strong style="color:#f8fafc;margin-right:6px">' + p.Percent + '%</strong><span style="color:#64748b;font-size:10.5px">' + p.ResetLabel + '</span></span>' +
+          '</div>' +
+          '<div class="pool-track"><div class="pool-fill" style="width:' + p.Percent + '%;background:linear-gradient(90deg,' + p.ColorStart + ',' + p.ColorEnd + ')"></div></div>';
+        poolList.appendChild(div);
+      }
+    }
+
+    function updateActiveWallpaperQuickUi(s) {
+      document.getElementById('wpMiniTitle').textContent = s.activeTitle || '未检测到活跃壁纸';
+      const count = (appState && appState.wallpapers) ? appState.wallpapers.length : 0;
+      document.getElementById('wpMiniSub').textContent = '共扫描 ' + count + ' 张订阅壁纸 · 点击内置切换 →';
+      const miniImg = document.getElementById('wpMiniImg');
+      if (s.activeThumbUrl) {
+        if (miniImg.src !== s.activeThumbUrl) miniImg.src = s.activeThumbUrl;
+        miniImg.style.display = 'block';
+      } else {
+        miniImg.style.display = 'none';
+      }
+    }
+
+    function renderSnapshot(s) {
+      appState = s;
+      document.body.className = s.expanded ? 'expanded' : 'collapsed';
+      if (s.switchToTab) switchTab(s.switchToTab);
+
+      renderTelemetryOnly(s.telemetry);
+
+      // 推理等级滑块 & 模型信息
+      const cfg = s.config || {};
+      const matchedIdx = MODEL_PRESETS.findIndex((m) => m.name === cfg.PrismModel);
+      if (matchedIdx >= 0) modelIdx = matchedIdx;
+      const preset = MODEL_PRESETS[modelIdx] || MODEL_PRESETS[0];
+      document.getElementById('prismModelName').textContent = cfg.PrismModel || preset.name;
+      document.getElementById('prismModelDesc').textContent = preset.desc;
+      renderReasoningSlider(cfg.ReasoningLevel || 'Extra');
+
+      updateActiveWallpaperQuickUi(s);
+
+      // 顶部透明滑块 & 设置页同步
+      const op = typeof cfg.BackgroundOpacityPercent === 'number' ? cfg.BackgroundOpacityPercent : 28;
+      document.getElementById('topOpacity').value = op;
+      document.getElementById('topOpacityVal').textContent = op + '%';
+      document.getElementById('cfgBootEnabled').checked = !!cfg.BootEnabled;
+      document.getElementById('cfgBootClickSkip').checked = cfg.BootClickToSkip !== false;
+      updateRateUi(cfg.BootPlaybackRate || 1.5);
+      document.getElementById('cfgBootAudio').checked = !!cfg.BootAudioEnabled;
+      document.getElementById('cfgBootVol').value = Math.round((cfg.BootAudioVolume || 0.45) * 100);
+      document.getElementById('cfgBootFile').value = cfg.BootMediaPath || '';
+      document.getElementById('cfgBgEnabled').checked = !!cfg.BackgroundEnabled;
+      updateFitUi(cfg.BackgroundFitMode || 'cover');
+      document.getElementById('cfgWeSync').checked = !!cfg.WallpaperEngineSync;
+      document.getElementById('cfgSceneMotion').checked = cfg.SceneAmbientMotion !== false;
+      document.getElementById('cfgLiveDwm').checked = cfg.UseLiveDwmScene !== false;
+      updateDwmMapUi(cfg.LiveDwmMapMode || 'window-crop');
+      document.getElementById('cfgPauseMin').checked = !!cfg.PauseWhenMinimizedOrHidden;
+      document.getElementById('cfgShowDock').checked = !!cfg.ShowPrismDock;
+      document.getElementById('cfgStartup').checked = !!s.startupEnabled;
+      document.getElementById('bundledBootStatus').textContent = s.hasBundledBoot
+        ? '✅ 已内置 wynneceles/ai-boot-animations 官方双剑少女开屏动画 (intro.mp4)'
+        : 'ℹ 未找到内置 intro.mp4，将使用轻量星芒动画兜底';
+
+      renderWallpapers();
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg) return;
+        if (msg.type === 'snapshot') renderSnapshot(msg);
+        else if (msg.type === 'expandState') {
+          document.body.className = msg.expanded ? 'expanded' : 'collapsed';
+          if (msg.switchToTab) switchTab(msg.switchToTab);
+        }
+        else if (msg.type === 'telemetry') renderTelemetryOnly(msg.telemetry);
+        else if (msg.type === 'activeWallpaper') {
+          if (appState) {
+            appState.activeProjectDir = msg.activeProjectDir;
+            appState.activeMode = msg.activeMode;
+            appState.activeTitle = msg.activeTitle;
+            appState.activeThumbUrl = msg.activeThumbUrl;
+            updateActiveWallpaperQuickUi(appState);
+            renderWallpapers();
+          }
+        }
+        else if (msg.type === 'toast') showToast(msg.text || '');
+      });
+      post({ type: 'ready' });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Desktop Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0c15;
+      user-select: none;
+    }
+
+    #bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    #bg-video, #bg-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #bg-image.living-scene {
+      animation: agKenBurns 26s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    body.paused #bg-image.living-scene,
+    body.paused .ambient-mote {
+      animation-play-state: paused !important;
+    }
+
+    @keyframes agKenBurns {
+      0%   { transform: scale(1.00) translate3d(0%, 0%, 0); }
+      50%  { transform: scale(1.055) translate3d(-1.1%, -0.7%, 0); }
+      100% { transform: scale(1.035) translate3d(1.0%, 0.6%, 0); }
+    }
+
+    #ambient-fx {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .ambient-mote {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0;
+      animation: agMoteFloat linear infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes agMoteFloat {
+      0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+      15%  { opacity: 0.72; }
+      80%  { opacity: 0.48; }
+      100% { transform: translate3d(var(--dx), var(--dy), 0) scale(1.15); opacity: 0; }
+    }
+
+    #bg-aurora {
+      position: absolute;
+      inset: -15%;
+      background:
+        radial-gradient(circle at 22% 28%, rgba(56, 189, 248, 0.55), transparent 46%),
+        radial-gradient(circle at 78% 24%, rgba(168, 85, 247, 0.52), transparent 48%),
+        radial-gradient(circle at 52% 82%, rgba(255, 94, 58, 0.36), transparent 50%),
+        #0b0d17;
+      animation: agAurora 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes agAurora {
+      0% { transform: translate3d(-2%, -1%, 0) scale(1); }
+      100% { transform: translate3d(2%, 2%, 0) scale(1.06); }
+    }
+
+    /* 全屏开启动画遮罩 */
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #171a2f 0%, #090a12 72%);
+      opacity: 1;
+      transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s ease;
+    }
+
+    #boot-splash.visible { display: flex; }
+    #boot-splash.fading { opacity: 0; transform: scale(1.03); }
+
+    #boot-splash video, #boot-splash img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .boot-builtin {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .boot-orbit {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .boot-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      box-shadow: 0 0 42px rgba(139, 92, 246, 0.42), inset 0 0 32px rgba(56, 189, 248, 0.25);
+      animation: spinSlow 7s linear infinite;
+    }
+
+    .boot-ring::after {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+      border-radius: 50%;
+      background: #7dd3fc;
+      box-shadow: 0 0 16px #7dd3fc, 0 0 28px #a78bfa;
+    }
+
+    .boot-star {
+      width: 86px;
+      height: 86px;
+      filter: drop-shadow(0 0 24px rgba(125, 211, 252, 0.72));
+      animation: starReveal 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .boot-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.32em;
+      color: #f1f5ff;
+      text-shadow: 0 0 20px rgba(125, 211, 252, 0.5);
+    }
+
+    .boot-sub {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: rgba(162, 170, 196, 0.85);
+    }
+
+    .boot-hint {
+      position: absolute;
+      right: 22px;
+      bottom: 20px;
+      z-index: 5;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 12px;
+      color: rgba(241, 245, 255, 0.86);
+      background: rgba(12, 14, 24, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      letter-spacing: 0.03em;
+    }
+
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes starReveal {
+      0% { opacity: 0; transform: scale(0.55) rotate(-18deg); }
+      60% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-stage"></div>
+  <div id="ambient-fx"></div>
+  <div id="boot-splash"></div>
+
+  <script>
+    const bgStage = document.getElementById('bg-stage');
+    const ambientFx = document.getElementById('ambient-fx');
+    const bootSplash = document.getElementById('boot-splash');
+    let bgVideo = null;
+    let activeBootVideo = null;
+    let activeBootAudio = null;
+    let bootTimer = null;
+    let fadeTimer = null;
+    let lastBgSig = '';
+    let activeBootFinishFn = null;
+
+    function renderAmbientMotes(enabled, accentHex) {
+      ambientFx.innerHTML = '';
+      if (!enabled) return;
+      const color = accentHex || '#7dd3fc';
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 24; i++) {
+        const m = document.createElement('span');
+        m.className = 'ambient-mote';
+        const size = (2.5 + (i % 4) * 1.4).toFixed(1) + 'px';
+        m.style.width = size;
+        m.style.height = size;
+        m.style.left = ((i * 23 + 9) % 96) + '%';
+        m.style.top = ((i * 17 + 14) % 92) + '%';
+        m.style.background = i % 3 === 0 ? '#ffffff' : color;
+        m.style.boxShadow = '0 0 10px ' + (i % 3 === 0 ? 'rgba(255,255,255,0.85)' : color);
+        const dx = (((i % 5) - 2) * 38) + 'px';
+        const dy = (-85 - (i % 4) * 35) + 'px';
+        m.style.setProperty('--dx', dx);
+        m.style.setProperty('--dy', dy);
+        m.style.animationDuration = (9 + (i % 6) * 2.2).toFixed(1) + 's';
+        m.style.animationDelay = (-((i * 1.3) % 12)).toFixed(1) + 's';
+        frag.appendChild(m);
+      }
+      ambientFx.appendChild(frag);
+    }
+
+    function renderBackground(s) {
+      if (!s.bgEnabled) {
+        bgStage.innerHTML = '';
+        ambientFx.innerHTML = '';
+        bgVideo = null;
+        lastBgSig = 'disabled';
+        return;
+      }
+
+      const fit = (s.bgFitMode === 'contain') ? 'contain' : 'cover';
+      const motion = s.sceneAmbientMotion !== false;
+      const sig = s.bgKind + ':' + s.bgHasMedia + ':' + fit + ':' + motion + ':' + (s.accentHex || '') + ':' + s.version;
+      if (sig === lastBgSig) return;
+      lastBgSig = sig;
+      bgStage.innerHTML = '';
+      ambientFx.innerHTML = '';
+      bgVideo = null;
+
+      if (s.bgHasMedia && s.bgKind === 'video') {
+        const v = document.createElement('video');
+        v.id = 'bg-video';
+        v.style.objectFit = fit;
+        v.autoplay = true;
+        v.loop = true;
+        v.muted = true;
+        v.playsInline = true;
+        v.src = '/media/background?v=' + s.version;
+        v.onerror = () => { bgStage.innerHTML = '<div id="bg-aurora"></div>'; bgVideo = null; };
+        bgStage.appendChild(v);
+        bgVideo = v;
+      } else if (s.bgHasMedia && s.bgKind === 'image') {
+        const img = document.createElement('img');
+        img.id = 'bg-image';
+        if (motion) img.className = 'living-scene';
+        img.style.objectFit = fit;
+        img.src = '/media/background?v=' + s.version;
+        img.onerror = () => { bgStage.innerHTML = '<div id="bg-aurora"></div>'; };
+        bgStage.appendChild(img);
+        renderAmbientMotes(motion, s.accentHex);
+      } else {
+        bgStage.innerHTML = '<div id="bg-aurora"></div>';
+      }
+    }
+
+    function playBootAnimation(s) {
+      clearTimeout(bootTimer);
+      clearTimeout(fadeTimer);
+      activeBootFinishFn = null;
+
+      const fadeMs = Number(s.bootFadeOutMs) || 950;
+      const minMs = Number(s.bootDurationMs) || 2400;
+      const rate = Math.max(0.5, Math.min(4.0, Number(s.bootPlaybackRate) || 1.5));
+      bootSplash.style.transitionDuration = fadeMs + 'ms';
+      bootSplash.className = 'visible';
+      bootSplash.innerHTML = '';
+      activeBootVideo = null;
+      activeBootAudio = null;
+
+      if (s.bootAudioEnabled && s.bootHasAudio) {
+        const audioEl = document.createElement('audio');
+        audioEl.src = '/media/boot-audio?v=' + s.version;
+        audioEl.volume = typeof s.bootAudioVolume === 'number' ? s.bootAudioVolume : 0.45;
+        audioEl.playbackRate = rate;
+        audioEl.play().catch(() => {});
+        activeBootAudio = audioEl;
+      }
+
+      let ended = false;
+      const startFadeOut = (customFadeMs, notifyHost) => {
+        if (ended) return;
+        ended = true;
+        clearTimeout(bootTimer);
+        activeBootFinishFn = null;
+        const actualFade = typeof customFadeMs === 'number' ? customFadeMs : fadeMs;
+        bootSplash.style.transitionDuration = actualFade + 'ms';
+        if (activeBootAudio) { try { activeBootAudio.pause(); activeBootAudio.src = ''; } catch (_) {} activeBootAudio = null; }
+        bootSplash.classList.add('fading');
+        if (notifyHost !== false && window.chrome && window.chrome.webview) {
+          window.chrome.webview.postMessage('bootFadeStart');
+        }
+        fadeTimer = setTimeout(() => {
+          if (activeBootVideo) { try { activeBootVideo.pause(); activeBootVideo.src = ''; } catch (_) {} activeBootVideo = null; }
+          bootSplash.className = '';
+          bootSplash.innerHTML = '';
+        }, actualFade + 60);
+      };
+      activeBootFinishFn = startFadeOut;
+
+      if (s.bootHasMedia && s.bootKind === 'video') {
+        const v = document.createElement('video');
+        v.src = '/media/boot?v=' + s.version;
+        v.autoplay = true;
+        v.playsInline = true;
+        v.muted = !s.bootAudioEnabled;
+        v.volume = typeof s.bootAudioVolume === 'number' ? s.bootAudioVolume : 0.45;
+        v.defaultPlaybackRate = rate;
+        v.playbackRate = rate;
+        v.addEventListener('loadedmetadata', () => { v.playbackRate = rate; });
+        v.addEventListener('play', () => { v.playbackRate = rate; });
+        v.onended = () => startFadeOut(fadeMs, true);
+        v.onerror = () => {
+          mountBuiltin(bootSplash);
+          bootTimer = setTimeout(() => startFadeOut(fadeMs, true), minMs);
+        };
+        bootSplash.appendChild(v);
+        activeBootVideo = v;
+        bootTimer = setTimeout(() => startFadeOut(fadeMs, true), Math.round(26000 / Math.max(1, rate)));
+      } else if (s.bootHasMedia && s.bootKind === 'image') {
+        const img = document.createElement('img');
+        img.src = '/media/boot?v=' + s.version;
+        bootSplash.appendChild(img);
+        bootTimer = setTimeout(() => startFadeOut(fadeMs, true), Math.round(minMs / rate));
+      } else {
+        mountBuiltin(bootSplash);
+        bootTimer = setTimeout(() => startFadeOut(fadeMs, true), Math.round(minMs / rate));
+      }
+
+      if (s.bootClickToSkip) {
+        const hint = document.createElement('div');
+        hint.className = 'boot-hint';
+        hint.textContent = rate.toFixed(rate % 1 === 0 ? 1 : 2).replace(/0$/, '') + 'x · 点击屏幕或按 Esc 跳过';
+        bootSplash.appendChild(hint);
+      }
+    }
+
+    function mountBuiltin(el) {
+      el.innerHTML =
+        '<div class="boot-builtin">' +
+        '  <div class="boot-orbit">' +
+        '    <div class="boot-ring"></div>' +
+        '    <svg class="boot-star" viewBox="0 0 120 120" fill="none">' +
+        '      <defs><linearGradient id="agG" x1="15%" y1="10%" x2="85%" y2="90%"><stop offset="0%" stop-color="#F8FAFC"/><stop offset="45%" stop-color="#7DD3FC"/><stop offset="80%" stop-color="#A78BFA"/><stop offset="100%" stop-color="#FF8C42"/></linearGradient></defs>' +
+        '      <path d="M60 8C64 42 78 56 112 60C78 64 64 78 60 112C56 78 42 64 8 60C42 56 56 42 60 8Z" fill="url(#agG)"/>' +
+        '    </svg>' +
+        '  </div>' +
+        '  <div class="boot-title">ANTIGRAVITY</div>' +
+        '  <div class="boot-sub">DESKTOP BEAUTIFY READY</div>' +
+        '</div>';
+    }
+
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.addEventListener('message', (event) => {
+        const msg = event.data;
+        if (!msg || !msg.type) return;
+        if (msg.type === 'state') {
+          renderBackground(msg);
+          if (msg.playBoot) {
+            playBootAnimation(msg);
+          }
+        } else if (msg.type === 'skipBoot') {
+          if (typeof activeBootFinishFn === 'function') {
+            activeBootFinishFn(300, false);
+          }
+        } else if (msg.type === 'pause') {
+          document.body.classList.add('paused');
+          if (bgVideo && !bgVideo.paused) bgVideo.pause();
+        } else if (msg.type === 'resume') {
+          document.body.classList.remove('paused');
+          if (bgVideo && bgVideo.paused) bgVideo.play().catch(() => {});
+        }
+      });
+    }
+  </script>
+</body>
+</html>

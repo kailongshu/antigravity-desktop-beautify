@@ -1,0 +1,16 @@
+# Build outputs & staged binaries
+dist/
+dist-prism/
+*.exe
+*.dll
+*.pdb
+
+# Third-party downloaded assets (fetched via setup.ps1 from upstream)
+assets/ai-boot-animations/*.mp4
+assets/ai-boot-animations/*.webm
+
+# OS & editor junk
+Thumbs.db
+.DS_Store
+*.log
+.vs/
