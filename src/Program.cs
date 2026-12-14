@@ -79,6 +79,7 @@ namespace AntigravityDesktopBeautify
 
         private readonly bool _followLifecycle;
         private IntPtr _trackedHwnd = IntPtr.Zero;
+        private uint _bootPlayedForPid;
         private RECT _lastRect;
         private bool _lastWasVisible;
         private bool _lastZoomed;
@@ -272,6 +273,7 @@ namespace AntigravityDesktopBeautify
                 if (_trackedHwnd != IntPtr.Zero && !NativeWin32.IsWindow(_trackedHwnd))
                 {
                     _trackedHwnd = IntPtr.Zero;
+                    _bootPlayedForPid = 0;
                     _lastRect = new RECT();
                 }
 
@@ -351,7 +353,15 @@ namespace AntigravityDesktopBeautify
                 _lastWasVisible = true;
                 if (targetSwitched)
                 {
-                    SyncBackgroundEngineMode(_config.BootEnabled);
+                    uint targetPid;
+                    NativeWin32.GetWindowThreadProcessId(target, out targetPid);
+                    // 同一个 Antigravity 进程生命周期内仅在首次启动时播一次开屏动画（打开文件夹/新建窗口/切窗口绝不重复弹窗播放）
+                    bool shouldPlayBoot = _config.BootEnabled && targetPid != 0 && targetPid != _bootPlayedForPid;
+                    if (shouldPlayBoot)
+                    {
+                        _bootPlayedForPid = targetPid;
+                    }
+                    SyncBackgroundEngineMode(shouldPlayBoot);
                 }
                 SyncAllWindowsToTarget(rect, target);
                 _overlayForm.SetPaused(false);

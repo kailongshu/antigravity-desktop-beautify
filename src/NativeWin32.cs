@@ -55,8 +55,10 @@ namespace AntigravityDesktopBeautify
 
         public const int VK_LBUTTON = 0x01;
         public const int VK_ESCAPE = 0x1B;
+        public const int GWL_STYLE = -16;
         public const int GWL_EXSTYLE = -20;
         public const int GWLP_HWNDPARENT = -8;
+        public const uint GW_OWNER = 4;
 
         public const uint WS_EX_TRANSPARENT = 0x00000020;
         public const uint WS_EX_TOOLWINDOW = 0x00000080;
@@ -96,6 +98,9 @@ namespace AntigravityDesktopBeautify
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
 
         [DllImport("dwmapi.dll")]
         public static extern int DwmRegisterThumbnail(IntPtr dest, IntPtr src, out IntPtr thumb);
@@ -334,32 +339,36 @@ namespace AntigravityDesktopBeautify
                 bool nameMatch = !string.IsNullOrEmpty(procName) && allowedNames.Contains(procName);
                 if (!nameMatch)
                 {
-                    // 兜底：若窗口标题包含 "Antigravity" 且属于独立桌面进程也允许附着
-                    int tLen = GetWindowTextLength(hWnd);
-                    if (tLen > 0)
-                    {
-                        StringBuilder sb = new StringBuilder(tLen + 1);
-                        GetWindowText(hWnd, sb, sb.Capacity);
-                        string title = sb.ToString();
-                        if (title.IndexOf("Antigravity", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                            !procName.Equals("chrome", StringComparison.OrdinalIgnoreCase) &&
-                            !procName.Equals("msedge", StringComparison.OrdinalIgnoreCase) &&
-                            !procName.Equals("firefox", StringComparison.OrdinalIgnoreCase) &&
-                            !procName.Equals("explorer", StringComparison.OrdinalIgnoreCase))
-                        {
-                            nameMatch = true;
-                        }
-                    }
+                    return true;
                 }
 
-                if (!nameMatch)
+                // 排除模态弹窗、文件/文件夹选择对话框 (#32770)、工具浮窗等非主窗口
+                if (GetWindow(hWnd, GW_OWNER) != IntPtr.Zero)
+                {
+                    return true;
+                }
+                long exStyle = GetWindowLongPtr(hWnd, GWL_EXSTYLE).ToInt64();
+                if ((exStyle & (long)WS_EX_TOOLWINDOW) != 0)
+                {
+                    return true;
+                }
+
+                StringBuilder clsSb = new StringBuilder(64);
+                GetClassName(hWnd, clsSb, clsSb.Capacity);
+                string cls = clsSb.ToString();
+                if (cls == "#32770" || cls == "CabinetWClass" || cls == "ExploreWClass" || cls == "OperationStatusWindow")
+                {
+                    return true;
+                }
+                // Electron/Chromium 主窗口类名为 Chrome_WidgetWin_1（排除内部辅助窗口如 Chrome_WidgetWin_0）
+                if (cls.StartsWith("Chrome_WidgetWin_", StringComparison.Ordinal) && cls != "Chrome_WidgetWin_1")
                 {
                     return true;
                 }
 
                 RECT r;
                 if (!TryGetVisibleBounds(hWnd, out r)) return true;
-                if (r.Width < 360 || r.Height < 260) return true;
+                if (r.Width < 480 || r.Height < 320) return true;
 
                 // 如果目标窗口恰好是前台窗口，最高优先级选中
                 if (hWnd == fg)
